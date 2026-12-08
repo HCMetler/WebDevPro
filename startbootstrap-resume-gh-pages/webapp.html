@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Courier New", monospace; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; color: #fff7cc; background-color: #05051d; background-image: linear-gradient(#17164c 1px, transparent 1px), linear-gradient(90deg, #17164c 1px, transparent 1px), radial-gradient(ellipse at 50% 0%, #25206e 0%, #080824 60%); background-size: 32px 32px, 32px 32px, auto; }
+    body::before { position: fixed; inset: 0; z-index: 1; pointer-events: none; content: ""; background: repeating-linear-gradient(transparent 0 3px, #0004 3px 4px); }
+    main { position: relative; z-index: 2; width: min(100%, 430px); padding: clamp(24px, 7vw, 38px); border: 3px solid #303cff; border-radius: 10px; background: #080824; box-shadow: 0 0 0 5px #09091e, 0 0 28px #3042ff99, inset 0 0 28px #14217a44; text-align: center; }
+    .eyebrow { margin: 0 0 10px; color: #ffeb3b; font-size: .75rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 0 10px #ffe500aa; }
+    h1 { margin: 0; color: #ffe83b; font-size: clamp(1.8rem, 8vw, 2.5rem); line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; text-shadow: 3px 3px 0 #fb3cbd, 0 0 16px #ffe83b88; }
+    .intro { margin: 12px 0 22px; color: #b9c5ff; font-size: .85rem; }
+    .mode-picker { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 18px; color: #66f7ff; font-size: .85rem; text-transform: uppercase; }
+    .mode-picker select { padding: 9px 30px 9px 12px; border: 2px solid #fb3cbd; border-radius: 3px; background: #11113c; color: #fff7cc; font: inherit; font-weight: 700; }
+    #status { min-height: 1.5em; margin: 0 0 18px; color: #66f7ff; font-size: .85rem; font-weight: 700; text-shadow: 0 0 10px #13eaff77; }
+    .scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+    .score { padding: 10px 6px; border: 1px solid #303cff; border-radius: 3px; background: #101039; box-shadow: inset 0 0 12px #20288944; }
+    .score-label { display: block; color: #b9c5ff; font-size: .62rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+    .score-value { display: block; margin-top: 5px; color: #ffe83b; font-size: 1.35rem; font-weight: 800; text-shadow: 0 0 10px #ffe83b77; }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; border: 2px solid #303cff; border-radius: 4px; background: #07071f; box-shadow: 0 0 14px #303cff55; }
+    .cell { display: grid; aspect-ratio: 1; place-items: center; border: 2px solid #202ba8; border-radius: 3px; background: #101039; color: #ffe83b; font-family: inherit; font-size: clamp(2.7rem, 14vw, 4.2rem); font-weight: 800; text-shadow: 0 0 12px currentColor; cursor: pointer; transition: background .14s, box-shadow .14s; }
+    .cell:not(:disabled):hover { background: #1b1b59; border-color: #66f7ff; box-shadow: 0 0 12px #66f7ff66; }
+    .cell:disabled { cursor: default; }
+    .cell.x { color: #66f7ff; }
+    .cell.winner { background: #28204d; border-color: #ff52c8; box-shadow: inset 0 0 18px #ff52c866, 0 0 12px #ff52c888; }
+    .cell:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #ffe83b; outline-offset: 3px; }
+    #reset { margin-top: 22px; padding: 12px 20px; border: 2px solid #ffe83b; border-radius: 3px; background: #ffe83b; color: #09091e; font: inherit; font-size: .82rem; font-weight: 800; text-transform: uppercase; box-shadow: 0 0 14px #ffe83b66; cursor: pointer; }
+    #reset:hover { background: #fff49b; }
+    .note { margin: 18px 0 0; color: #a7adcf; font-size: .72rem; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Your move</p>
+    <h1>Tic-Tac-Toe</h1>
+    <p class="intro" id="mode-description">You play O. The computer plays X.</p>
+    <label class="mode-picker" for="player-mark">Play as
+      <select id="player-mark"><option value="O">O</option><option value="X">X</option></select>
+    </label>
+    <p id="status" role="status" aria-live="polite">Pick a square to start.</p>
+    <section class="scoreboard" aria-label="Scoreboard">
+      <div class="score"><span class="score-label" id="player-score-label">You (O)</span><span class="score-value" id="player-score">0</span></div>
+      <div class="score"><span class="score-label">Ties</span><span class="score-value" id="tie-score">0</span></div>
+      <div class="score"><span class="score-label" id="computer-score-label">Computer (X)</span><span class="score-value" id="computer-score">0</span></div>
+    </section>
+    <div class="board" role="group" aria-label="Tic-tac-toe board">
+      <button class="cell" aria-label="Top left, empty"></button><button class="cell" aria-label="Top middle, empty"></button><button class="cell" aria-label="Top right, empty"></button>
+      <button class="cell" aria-label="Middle left, empty"></button><button class="cell" aria-label="Center, empty"></button><button class="cell" aria-label="Middle right, empty"></button>
+      <button class="cell" aria-label="Bottom left, empty"></button><button class="cell" aria-label="Bottom middle, empty"></button><button class="cell" aria-label="Bottom right, empty"></button>
+    </div>
+    <button id="reset" type="button">Play again</button>
+    <p class="note" id="note">Get three O's in a row to win.</p>
+  </main>
+  <script>
+    const cells = [...document.querySelectorAll('.cell')];
+    const status = document.querySelector('#status');
+    const reset = document.querySelector('#reset');
+    const playerMarkSelect = document.querySelector('#player-mark');
+    const modeDescription = document.querySelector('#mode-description');
+    const note = document.querySelector('#note');
+    const playerScoreLabel = document.querySelector('#player-score-label');
+    const computerScoreLabel = document.querySelector('#computer-score-label');
+    const scoreElements = {
+      O: document.querySelector('#player-score'),
+      X: document.querySelector('#computer-score'),
+      tie: document.querySelector('#tie-score')
+    };
+    const scores = { O: 0, X: 0, tie: 0 };
+    const labels = ['Top left', 'Top middle', 'Top right', 'Middle left', 'Center', 'Middle right', 'Bottom left', 'Bottom middle', 'Bottom right'];
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    let board = Array(9).fill('');
+    let finished = false;
+    let thinking = false;
+    let playerMark = 'O';
+    const computerMark = () => playerMark === 'O' ? 'X' : 'O';
+
+    function winningLine(state, mark) { return lines.find(line => line.every(i => state[i] === mark)); }
+    function finish(mark, line) {
+      finished = true;
+      scores[mark || 'tie'] += 1;
+      Object.keys(scoreElements).forEach(key => { scoreElements[key].textContent = scores[key]; });
+      status.textContent = mark === playerMark ? 'You win! Nice play.' : mark ? 'The computer wins. Try again!' : "It's a tie!";
+      if (line) line.forEach(i => cells[i].classList.add('winner'));
+    }
+    function render() {
+      cells.forEach((cell, i) => {
+        cell.textContent = board[i];
+        cell.classList.toggle('x', board[i] === 'X');
+        cell.disabled = finished || thinking || Boolean(board[i]);
+        cell.setAttribute('aria-label', `${labels[i]}, ${board[i] || 'empty'}`);
+      });
+    }
+    function minimax(state, turn, depth = 0) {
+      if (winningLine(state, computerMark())) return 10 - depth;
+      if (winningLine(state, playerMark)) return depth - 10;
+      const open = state.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+      if (!open.length) return 0;
+      const scores = open.map(i => {
+        state[i] = turn;
+        const score = minimax(state, turn === computerMark() ? playerMark : computerMark(), depth + 1);
+        state[i] = '';
+        return { i, score };
+      });
+      return turn === computerMark() ? Math.max(...scores.map(x => x.score)) : Math.min(...scores.map(x => x.score));
+    }
+    function computerMove() {
+      if (finished) return;
+      const options = board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+      if (!options.length) return;
+      const cpuMark = computerMark();
+      const best = Math.max(...options.map(i => { board[i] = cpuMark; const score = minimax(board, playerMark, 1); board[i] = ''; return score; }));
+      const move = options.find(i => { board[i] = cpuMark; const score = minimax(board, playerMark, 1); board[i] = ''; return score === best; });
+      board[move] = cpuMark;
+      const line = winningLine(board, cpuMark);
+      if (line) finish(cpuMark, line);
+      else if (board.every(Boolean)) finish('');
+      else { status.textContent = `Your turn — place a ${playerMark}.`; thinking = false; }
+      render();
+    }
+    function startRound() {
+      board = Array(9).fill(''); finished = false; thinking = false;
+      cells.forEach(cell => cell.classList.remove('winner'));
+      if (playerMark === 'X') {
+        thinking = true;
+        status.textContent = 'Computer is thinking…';
+        render();
+        window.setTimeout(computerMove, 300);
+      } else {
+        status.textContent = 'Pick a square to start.';
+        render();
+      }
+    }
+    cells.forEach((cell, i) => cell.addEventListener('click', () => {
+      if (finished || thinking || board[i]) return;
+      board[i] = playerMark;
+      const line = winningLine(board, playerMark);
+      if (line) { finish(playerMark, line); render(); return; }
+      if (board.every(Boolean)) { finish(''); render(); return; }
+      thinking = true; status.textContent = 'Computer is thinking…'; render();
+      window.setTimeout(computerMove, 300);
+    }));
+    playerMarkSelect.addEventListener('change', () => {
+      playerMark = playerMarkSelect.value;
+      modeDescription.textContent = `You play ${playerMark}. The computer plays ${computerMark()}.`;
+      playerScoreLabel.textContent = `You (${playerMark})`;
+      computerScoreLabel.textContent = `Computer (${computerMark()})`;
+      note.textContent = `Get three ${playerMark}'s in a row to win.`;
+      startRound();
+    });
+    reset.addEventListener('click', () => {
+      startRound();
+    });
+    render();
+  </script>
+</body>
+</html>
